@@ -115,14 +115,14 @@ void GlobalOptimizer::callback_keyframe(const lioamm_localizer_msgs::msg::KeyFra
 
   auto scan_matching_pose = ndt_->getFinalTransformation();
   const double score_tp = ndt_->getTransformationProbability();
-  // const double score_nvtl = ndt_->getNearestVoxelTransformationLikelihood();
+  const double score_nvtl = ndt_->getNearestVoxelTransformationLikelihood();
 
   sensor_type::Pose scan_matching_result;
   scan_matching_result.pose = scan_matching_pose.cast<double>();
   scan_matching_result.stamp = rclcpp::Time(lidar_time_stamp).seconds();
 
   // TODO: check scan matching failure
-  bool is_matching_score_low = (score_tp < matching_score_threshold_);
+  bool is_matching_score_low = (score_nvtl < matching_score_threshold_);
   if (is_matching_score_low) {
     fail_num_++;
   } else {
@@ -185,7 +185,8 @@ void GlobalOptimizer::callback_map(const sensor_msgs::msg::PointCloud2::SharedPt
   voxel_grid_map_.setInputCloud(map_raw);
   voxel_grid_map_.filter(*map_);
 
-  ndt_->setInputTarget(map_raw);
+  // ndt_->setInputTarget(map_raw);
+  ndt_->setInputTarget(map_);
 }
 
 void GlobalOptimizer::callback_initial_pose(
