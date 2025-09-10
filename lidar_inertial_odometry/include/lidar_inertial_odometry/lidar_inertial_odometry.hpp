@@ -135,6 +135,7 @@ private:
   ConcurrentQueue<sensor_type::Pose> map_pose_queue_;
   ConcurrentQueue<sensor_type::Pose> initial_pose_buffer_;
 
+  mutable std::mutex preprocessing_mutex_;
   pcl::VoxelGrid<PointType> scan_voxel_grid_;
   pcl::CropBox<PointType> crop_;
 
