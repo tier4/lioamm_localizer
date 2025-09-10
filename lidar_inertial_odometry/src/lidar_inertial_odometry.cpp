@@ -285,6 +285,14 @@ bool LidarInertialOdometry::update_local_map(
 
 PointCloudPtr LidarInertialOdometry::preprocessing(const PointCloudPtr & cloud_in)
 {
+  std::lock_guard<std::mutex> lock(preprocessing_mutex_);
+  if (!cloud_in || cloud_in->empty()) {
+    return std::make_shared<PointCloud>();
+  }
+  if (cloud_in->size() < 40000) {
+    return std::make_shared<PointCloud>();
+  }
+
   PointCloudPtr downsampling_cloud(new PointCloud);
   scan_voxel_grid_.setInputCloud(cloud_in);
   scan_voxel_grid_.filter(*downsampling_cloud);

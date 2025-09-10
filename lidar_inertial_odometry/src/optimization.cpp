@@ -66,6 +66,13 @@ Eigen::Matrix4d Optimization::update(
   const double & timestamp, const Eigen::Matrix4d & lidar_pose_matrix,
   const gtsam::PreintegratedImuMeasurements & imu_integration_ptr)
 {
+  const double dt_imu = imu_integration_ptr.deltaTij();
+
+  if (dt_imu < 1e-6) {
+    std::cerr << "[Optimization] Skip update: dt_imu=" << dt_imu << std::endl;
+    return latest_state_.pose().matrix().cast<double>();
+  }
+
   key_++;
   gtsam::NonlinearFactorGraph graph;
 
@@ -103,8 +110,15 @@ Eigen::Matrix4d Optimization::update(
   new_timestamp[V(key_)] = timestamp;
   new_timestamp[B(key_)] = timestamp;
 
-  smoother_ptr_->update(graph, initial_values, new_timestamp);
-  smoother_ptr_->update();
+  try {
+    smoother_ptr_->update(graph, initial_values, new_timestamp);
+  } catch (const std::exception &e) {
+    std::cerr << "[Optimization] Exception in smoother update: " << e.what()
+              << " -> revert key.\n";
+    key_--;
+    return latest_state_.pose().matrix().cast<double>();
+  }
+  // smoother_ptr_->update();
 
   const auto result = smoother_ptr_->calculateEstimate();
   latest_state_ =
